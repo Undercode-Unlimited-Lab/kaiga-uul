@@ -1,10 +1,8 @@
-"use client";
-
 import { Input, Select } from "@/components/ui/input";
-import type { CustomAttrDef } from "./types";
+import type { TaigaCustomAttrDef } from "@/lib/taiga-client";
 
 interface CustomAttrFieldsProps {
-  defs: CustomAttrDef[];
+  defs: TaigaCustomAttrDef[];
   values: Record<string, string | number | boolean>;
   prefix: string;
   onChange: (attrId: string, value: string | number | boolean) => void;

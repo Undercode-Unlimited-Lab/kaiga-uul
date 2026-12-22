@@ -1,0 +1,279 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #F7F6F2;
+  --surface: #FFFFFF;
+  --surface-alt: #EFECE4;
+  --ink: #17191C;
+  --muted: #4E545F;
+  --border: #646B78;
+  --border-soft: #D4D8DF;
+  --accent: #B91C1C;
+  --accent-hover: #991B1B;
+  --accent-ink: #FFFFFF;
+  --accent-text: #B91C1C;
+  --err-bg: #FEF2F2;
+  --err-ink: #991B1B;
+  --ok-bg: #F0FDF4;
+  --ok-ink: #14532D;
+  --focus: #B91C1C;
+}
+
+html[data-theme="dark"] {
+  --bg: #111317;
+  --surface: #181B21;
+  --surface-alt: #22262E;
+  --ink: #F1F3F5;
+  --muted: #B4BAC4;
+  --border: #8B93A1;
+  --border-soft: #2E3440;
+  --accent: #B91C1C;
+  --accent-hover: #991B1B;
+  --accent-ink: #FFFFFF;
+  --accent-text: #F87171;
+  --err-bg: #450A0A;
+  --err-ink: #FECACA;
+  --ok-bg: #052E16;
+  --ok-ink: #BBF7D0;
+  --focus: #F87171;
+}
+
+/* Stardew-inspired cozy parchment & timber pixel RPG theme (explicit user direction) */
+html[data-theme="pixel"] {
+  --bg: #D8B884;
+  --surface: #FFF3D6;
+  --surface-alt: #F2DCAD;
+  --ink: #3B2314;
+  --muted: #4F2F18;
+  --border: #5C3419;
+  --border-soft: #9C6B3B;
+  --accent: #2F6B2F;
+  --accent-hover: #245524;
+  --accent-ink: #FFFFFF;
+  --accent-text: #1F5E24;
+  --err-bg: #FDE8E4;
+  --err-ink: #8A1C14;
+  --ok-bg: #E6F5E0;
+  --ok-ink: #1E4D1B;
+  --focus: #1F5E24;
+}
+
+/* GTA 6 Vice City twilight sunset theme (explicit user direction) */
+html[data-theme="vice"] {
+  --bg: #170B22;
+  --surface: #231233;
+  --surface-alt: #311A47;
+  --ink: #FDF4FA;
+  --muted: #D8B8D0;
+  --border: #A35B91;
+  --border-soft: #4C2A63;
+  --accent: #C9186A;
+  --accent-hover: #A81258;
+  --accent-ink: #FFFFFF;
+  --accent-text: #FF6EB4;
+  --err-bg: #4A0D1C;
+  --err-ink: #FFD0DA;
+  --ok-bg: #083436;
+  --ok-ink: #86F7EE;
+  --focus: #2EE6D6;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  label[for] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Highlight the full Epic card on row hover across all themes */
+  ul li.border:has(> button.flex-1:hover) {
+    background-color: var(--surface-alt);
+  }
+}
+
+html[data-theme="pixel"] body {
+  font-family: ui-monospace, "Cascadia Mono", "Consolas", "Courier New", monospace;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  background-color: #D8B884;
+  /* Subtle pixel-plank texture supporting the explicit pixel game theme */
+  background-image:
+    linear-gradient(rgba(92, 52, 25, 0.08) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(92, 52, 25, 0.05) 2px, transparent 2px);
+  background-size: 16px 16px;
+}
+
+html[data-theme="pixel"] h1 {
+  letter-spacing: 0.02em;
+  text-shadow: 2px 2px 0 #F2DCAD;
+}
+
+html[data-theme="pixel"] header {
+  border-bottom: 3px solid #5C3419;
+}
+
+html[data-theme="pixel"] section,
+html[data-theme="pixel"] [role="dialog"] {
+  border: 3px solid #5C3419 !important;
+  border-radius: 0 !important;
+  box-shadow:
+    inset 2px 2px 0 0 #FFFDF5,
+    inset -2px -2px 0 0 #E5C58A,
+    4px 4px 0 0 #3B2314;
+}
+
+html[data-theme="pixel"] article,
+html[data-theme="pixel"] form.rounded-sm,
+html[data-theme="pixel"] button,
+html[data-theme="pixel"] input,
+html[data-theme="pixel"] select,
+html[data-theme="pixel"] span.rounded-sm,
+html[data-theme="pixel"] div.rounded-sm,
+html[data-theme="pixel"] p.rounded-sm {
+  border-radius: 0 !important;
+}
+
+html[data-theme="pixel"] button:not(:disabled),
+html[data-theme="pixel"] [role="tab"] {
+  border-width: 2px;
+  border-color: #5C3419;
+  box-shadow:
+    inset 1px 1px 0 0 rgba(255, 255, 255, 0.45),
+    2px 2px 0 0 #3B2314;
+}
+
+html[data-theme="pixel"] button:not(:disabled):active,
+html[data-theme="pixel"] [role="tab"]:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+html[data-theme="pixel"] [role="tab"][data-state="active"] {
+  background-color: #2F6B2F;
+  border-color: #1B421B;
+  color: #FFFFFF;
+}
+
+html[data-theme="pixel"] input:not([type="checkbox"]),
+html[data-theme="pixel"] select {
+  border-width: 2px;
+  border-color: #5C3419;
+  box-shadow: inset 2px 2px 0 0 rgba(92, 52, 25, 0.14);
+}
+
+html[data-theme="pixel"] input:not([type="checkbox"]):focus,
+html[data-theme="pixel"] select:focus {
+  background-color: #FFFDF5;
+}
+
+html[data-theme="pixel"] article {
+  border-width: 2px;
+  border-color: #8A5A2B;
+  background-color: #FFF8E6;
+}
+
+/* Prevent double-border and cramped text inside Epic/Search list rows */
+html[data-theme="pixel"] ul li.border {
+  border-width: 2px;
+  border-color: #5C3419;
+  border-radius: 0 !important;
+  box-shadow:
+    inset 1px 1px 0 0 #FFFDF5,
+    2px 2px 0 0 #3B2314;
+  padding: 0.85rem 1rem;
+}
+
+html[data-theme="pixel"] ul li > button.flex-1 {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent;
+  padding: 0;
+  transform: none !important;
+}
+
+html[data-theme="pixel"] ul li > button.w-full {
+  border-width: 2px;
+  padding: 0.85rem 1rem;
+}
+
+html[data-theme="pixel"] ul button.border-\[var\(--accent\)\] {
+  background-color: #E6F5E0;
+  border-color: #1F5E24;
+  box-shadow:
+    inset 2px 2px 0 0 #F4FCEF,
+    2px 2px 0 0 #1E4D1B;
+}
+
+html[data-theme="pixel"] span.rounded-sm {
+  padding: 0.15rem 0.5rem;
+}
+
+html[data-theme="pixel"] :focus-visible {
+  outline: 3px solid #1F5E24;
+  outline-offset: 2px;
+}
+
+/* Vice City dusk styling: restrained horizon tint and single title glow (R-01, R-13) */
+html[data-theme="vice"] body {
+  background-color: #170B22;
+  background-image: linear-gradient(180deg, #2B1040 0%, #170B22 34%, #12081B 100%);
+  background-attachment: fixed;
+}
+
+html[data-theme="vice"] header {
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, #FF6EB4, #FF9E64 50%, #2EE6D6) 1;
+}
+
+html[data-theme="vice"] h1 {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 14px rgba(255, 110, 180, 0.35);
+}
+
+html[data-theme="vice"] [role="tab"][data-state="active"] {
+  border-color: #2EE6D6;
+  border-bottom-width: 3px;
+  color: #2EE6D6;
+}
+
+html[data-theme="vice"] button.bg-\[var\(--accent\)\],
+html[data-theme="vice"] [data-variant="primary"] {
+  box-shadow: 0 2px 12px rgba(201, 24, 106, 0.4);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

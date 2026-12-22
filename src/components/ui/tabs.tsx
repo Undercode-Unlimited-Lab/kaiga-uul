@@ -1,5 +1,3 @@
-"use client";
-
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import * as React from "react";
 import { cn } from "@/lib/utils";
@@ -11,12 +9,7 @@ export function TabsList({
   className,
   ...props
 }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
-  return (
-    <TabsPrimitive.List
-      className={cn("flex flex-wrap gap-2", className)}
-      {...props}
-    />
-  );
+  return <TabsPrimitive.List className={cn("flex flex-wrap gap-2", className)} {...props} />;
 }
 
 export function TabsTrigger({

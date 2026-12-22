@@ -1,8 +1,4 @@
-import crypto from "node:crypto";
-
-const DEFAULT_API_BASE = (process.env.TAIGA_ORIGIN || "https://projects.digitaltelkom.id").replace(/\/$/, "") + "/api/v1";
-const BROWSER_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 OPR/142.0.0.0";
+export const DEFAULT_TAIGA_ORIGIN = "https://projects.digitaltelkom.id";
 
 export class TaigaApiError extends Error {
   status: number;
@@ -12,6 +8,13 @@ export class TaigaApiError extends Error {
     super(message);
     this.status = status;
     this.payload = payload;
+  }
+}
+
+export class SessionExpiredError extends Error {
+  constructor(message = "Sesi berakhir atau token tidak valid.") {
+    super(message);
+    this.name = "SessionExpiredError";
   }
 }
 
@@ -48,6 +51,8 @@ export interface TaigaEpicSummary {
   subject: string;
   color?: string;
   status?: number;
+  created_date?: string;
+  modified_date?: string;
   project?: number | { id: number; name: string; slug: string };
   status_extra_info?: { name: string; color: string; is_closed: boolean };
 }
@@ -59,6 +64,8 @@ export interface TaigaUserStory {
   project: number;
   status: number;
   is_closed?: boolean;
+  created_date?: string;
+  modified_date?: string;
   assigned_to?: number | null;
   assigned_users?: number[];
   watchers?: number[];
@@ -75,6 +82,17 @@ export interface TaigaTask {
   user_story: number | null;
   status: number;
   assigned_to: number | null;
+  assigned_to_extra_info?: {
+    id: number;
+    username: string;
+    full_name_display: string;
+  } | null;
+  owner?: number | null;
+  owner_extra_info?: {
+    id: number;
+    username: string;
+    full_name_display: string;
+  } | null;
   version: number;
   is_closed?: boolean;
   modified_date?: string;
@@ -103,13 +121,25 @@ export interface TaigaCustomAttrValues {
   task?: number;
 }
 
+function generateSessionId(): string {
+  const bytes = new Uint8Array(20);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function isCloudflareChallenge(raw: string): boolean {
+  return raw.includes("challenges.cloudflare.com") || raw.includes("<title>Just a moment...</title>");
+}
+
 export class TaigaClient {
   private readonly authToken: string;
+  private readonly apiBase: string;
   private readonly sessionId: string;
 
-  constructor(authToken: string) {
+  constructor(authToken: string, origin = DEFAULT_TAIGA_ORIGIN) {
     this.authToken = authToken;
-    this.sessionId = crypto.randomBytes(20).toString("hex");
+    this.apiBase = `${origin.replace(/\/$/, "")}/api/v1`;
+    this.sessionId = generateSessionId();
   }
 
   private async request<T>(
@@ -121,7 +151,7 @@ export class TaigaClient {
       disablePagination?: boolean;
     }
   ): Promise<T> {
-    const url = new URL(`${DEFAULT_API_BASE}/${path.replace(/^\//, "")}`);
+    const url = new URL(`${this.apiBase}/${path.replace(/^\//, "")}`);
     if (options?.params) {
       for (const [k, v] of Object.entries(options.params)) {
         if (v !== undefined && v !== null) {
@@ -134,7 +164,6 @@ export class TaigaClient {
       Accept: "application/json, text/plain, */*",
       "Accept-Language": "en",
       Authorization: `Bearer ${this.authToken}`,
-      "User-Agent": BROWSER_USER_AGENT,
       "x-session-id": this.sessionId,
     };
     if (options?.disablePagination) {
@@ -148,7 +177,7 @@ export class TaigaClient {
       method,
       headers,
       body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
-      cache: "no-store",
+      credentials: "include",
     });
 
     const raw = await res.text();
@@ -162,6 +191,16 @@ export class TaigaClient {
     }
 
     if (!res.ok) {
+      if (res.status === 401) {
+        throw new SessionExpiredError("Token Taiga tidak valid atau sudah kedaluwarsa.");
+      }
+      if (typeof parsed === "string" && isCloudflareChallenge(parsed)) {
+        throw new TaigaApiError(
+          "Akses ke Taiga tertahan verifikasi keamanan Cloudflare. Buka tab projects.digitaltelkom.id di browser ini lalu coba lagi.",
+          res.status,
+          "cloudflare_challenge"
+        );
+      }
       throw new TaigaApiError(`Taiga HTTP ${res.status} on ${method} ${url.pathname}`, res.status, parsed);
     }
 

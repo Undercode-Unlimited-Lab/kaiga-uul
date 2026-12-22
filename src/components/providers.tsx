@@ -1,19 +1,17 @@
-"use client";
-
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 
-type Theme = "light" | "dark";
+export type Theme = "light" | "dark" | "pixel" | "vice";
 
 interface ThemeContextValue {
   theme: Theme;
-  toggleTheme: () => void;
+  setTheme: (next: Theme) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: "light",
-  toggleTheme: () => {},
+  setTheme: () => {},
 });
 
 export function useTheme(): ThemeContextValue {
@@ -33,7 +31,11 @@ function subscribeTheme(callback: () => void): () => void {
 }
 
 function getThemeSnapshot(): Theme {
-  return window.localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+  const saved = window.localStorage.getItem(THEME_KEY);
+  if (saved === "light" || saved === "dark" || saved === "pixel" || saved === "vice") {
+    return saved;
+  }
+  return "light";
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -56,14 +58,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
+  const setTheme = (next: Theme) => {
     window.localStorage.setItem(THEME_KEY, next);
     window.dispatchEvent(new Event(THEME_EVENT));
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme }}>
       <QueryClientProvider client={queryClient}>
         <MotionConfig reducedMotion="user">{children}</MotionConfig>
       </QueryClientProvider>

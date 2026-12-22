@@ -1,29 +1,36 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input, Select } from "@/components/ui/input";
+import {
+  SessionExpiredError,
+  type TaigaClient,
+  type TaigaProject,
+  type TaigaTask,
+} from "@/lib/taiga-client";
+import { updateTaskBundle } from "@/lib/taiga-service";
 import { CustomAttrFields } from "./custom-attr-fields";
-import { apiFetch, SessionExpiredError, type ProjectInfo, type TaskItem } from "./types";
 
 interface EditTaskDialogProps {
-  task: TaskItem | null;
-  project: ProjectInfo | null;
+  client: TaigaClient;
+  task: TaigaTask | null;
+  project: TaigaProject | null;
   onClose: () => void;
   onSaved: (message: string) => void;
   onSessionExpired: (msg: string) => void;
 }
 
 function EditTaskFormBody({
+  client,
   task,
   project,
   onClose,
   onSaved,
   onSessionExpired,
 }: {
-  task: TaskItem;
-  project: ProjectInfo | null;
+  client: TaigaClient;
+  task: TaigaTask;
+  project: TaigaProject | null;
   onClose: () => void;
   onSaved: (message: string) => void;
   onSessionExpired: (msg: string) => void;
@@ -38,9 +45,8 @@ function EditTaskFormBody({
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch<{ attributes_values: Record<string, string | number | boolean>; version: number }>(
-      `/api/taiga/tasks/${task.id}/custom-attributes`
-    )
+    client
+      .getTaskCustomAttributes(task.id)
       .then((res) => {
         if (cancelled) return;
         setAttrs(res.attributes_values || {});
@@ -51,7 +57,7 @@ function EditTaskFormBody({
         if (err instanceof SessionExpiredError) {
           onSessionExpired(err.message);
         } else {
-          setError(`Gagal memuat custom attributes: ${err.message}`);
+          setError(`Gagal memuat custom attributes: ${err instanceof Error ? err.message : String(err)}`);
         }
       })
       .finally(() => {
@@ -60,7 +66,7 @@ function EditTaskFormBody({
     return () => {
       cancelled = true;
     };
-  }, [task.id, onSessionExpired]);
+  }, [client, task.id, onSessionExpired]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,15 +77,12 @@ function EditTaskFormBody({
     setSaving(true);
     setError(null);
     try {
-      await apiFetch(`/api/taiga/tasks/${task.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          version: task.version,
-          subject: subject.trim(),
-          status: statusId,
-          attributes_values: attrsVersion !== undefined ? attrs : undefined,
-          attributes_version: attrsVersion,
-        }),
+      await updateTaskBundle(client, task.id, {
+        version: task.version,
+        subject: subject.trim(),
+        status: statusId,
+        attributes_values: attrsVersion !== undefined ? attrs : undefined,
+        attributes_version: attrsVersion,
       });
       onSaved(`Task #${task.ref} berhasil diperbarui.`);
       onClose();
@@ -166,6 +169,7 @@ function EditTaskFormBody({
 }
 
 export function EditTaskDialog({
+  client,
   task,
   project,
   onClose,
@@ -179,6 +183,7 @@ export function EditTaskDialog({
         {task ? (
           <EditTaskFormBody
             key={`${task.id}-${task.version}`}
+            client={client}
             task={task}
             project={project}
             onClose={onClose}
@@ -192,19 +197,25 @@ export function EditTaskDialog({
 }
 
 interface DeleteTaskDialogProps {
-  task: TaskItem | null;
+  client: TaigaClient;
+  task: TaigaTask | null;
   onClose: () => void;
   onDeleted: (message: string) => void;
+  onSessionExpired: (msg: string) => void;
 }
 
 function DeleteTaskBody({
+  client,
   task,
   onClose,
   onDeleted,
+  onSessionExpired,
 }: {
-  task: TaskItem;
+  client: TaigaClient;
+  task: TaigaTask;
   onClose: () => void;
   onDeleted: (message: string) => void;
+  onSessionExpired: (msg: string) => void;
 }) {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -213,11 +224,15 @@ function DeleteTaskBody({
     setDeleting(true);
     setError(null);
     try {
-      await apiFetch(`/api/taiga/tasks/${task.id}`, { method: "DELETE" });
+      await client.deleteTask(task.id);
       onDeleted(`Task #${task.ref} berhasil dihapus.`);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menghapus task.");
+      if (err instanceof SessionExpiredError) {
+        onSessionExpired(err.message);
+      } else {
+        setError(err instanceof Error ? err.message : "Gagal menghapus task.");
+      }
     } finally {
       setDeleting(false);
     }
@@ -250,7 +265,13 @@ function DeleteTaskBody({
   );
 }
 
-export function DeleteTaskDialog({ task, onClose, onDeleted }: DeleteTaskDialogProps) {
+export function DeleteTaskDialog({
+  client,
+  task,
+  onClose,
+  onDeleted,
+  onSessionExpired,
+}: DeleteTaskDialogProps) {
   return (
     <Dialog open={Boolean(task)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -258,9 +279,11 @@ export function DeleteTaskDialog({ task, onClose, onDeleted }: DeleteTaskDialogP
         {task ? (
           <DeleteTaskBody
             key={task.id}
+            client={client}
             task={task}
             onClose={onClose}
             onDeleted={onDeleted}
+            onSessionExpired={onSessionExpired}
           />
         ) : null}
       </DialogContent>
